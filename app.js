@@ -28,13 +28,13 @@ const DATOS_APP = {
     }
   ],
   stock: [
-    { id: "INS-001", insumo: "Aceite Freidora Bidón 5 L", categoria: "Freidora", destino: "DEPOSITO", unidad: "Bidón 5 L", ideal: 10, minimo: 4, actual: 8 },
-    { id: "INS-021", insumo: "Chipas Caja 15 Bolsas (240 und)", categoria: "Panadería", destino: "PAN", unidad: "Caja 240 und", ideal: 3, minimo: 1, actual: 1 },
-    { id: "INS-022", insumo: "Medialunas Caja 150 und", categoria: "Panadería", destino: "PAN", unidad: "Caja 150 und", ideal: 3, minimo: 1, actual: 1 },
-    { id: "INS-043", insumo: "Bolsa Chica Co Papel x 100 und", categoria: "Papelería", destino: "PAPELERIA", unidad: "Paq 100 und", ideal: 8, minimo: 3, actual: 5 },
-    { id: "INS-058", insumo: "Papel Térmico Comandera 80x30", categoria: "Papelería", destino: "PAPELERIA", unidad: "Unidad", ideal: 15, minimo: 5, actual: 10 },
-    { id: "INS-H01", insumo: "Helado Base / Balde (Completar catálogo)", categoria: "Heladería", destino: "HELADO", unidad: "Balde", ideal: 4, minimo: 1, actual: 2 },
-    { id: "INS-G01", insumo: "Insumo Gourmet (Completar catálogo)", categoria: "Gourmet", destino: "GOURMET", unidad: "Unidad", ideal: 5, minimo: 2, actual: 3 }
+    { id: "INS-001", insumo: "Aceite Freidora Bidón 5 L", categoria: "Freidora", destino: "DEPOSITO", unidad: "Bidón 5 L", ideal: 10, minimo: 4, actual: 8, pedidoManual: null },
+    { id: "INS-021", insumo: "Chipas Caja 15 Bolsas (240 und)", categoria: "Panadería", destino: "PAN", unidad: "Caja 240 und", ideal: 3, minimo: 1, actual: 1, pedidoManual: null },
+    { id: "INS-022", insumo: "Medialunas Caja 150 und", categoria: "Panadería", destino: "PAN", unidad: "Caja 150 und", ideal: 3, minimo: 1, actual: 1, pedidoManual: null },
+    { id: "INS-043", insumo: "Bolsa Chica Co Papel x 100 und", categoria: "Papelería", destino: "PAPELERIA", unidad: "Paq 100 und", ideal: 8, minimo: 3, actual: 5, pedidoManual: null },
+    { id: "INS-058", insumo: "Papel Térmico Comandera 80x30", categoria: "Papelería", destino: "PAPELERIA", unidad: "Unidad", ideal: 15, minimo: 5, actual: 10, pedidoManual: null },
+    { id: "INS-H01", insumo: "Helado Base / Balde (Completar catálogo)", categoria: "Heladería", destino: "HELADO", unidad: "Balde", ideal: 4, minimo: 1, actual: 2, pedidoManual: null },
+    { id: "INS-G01", insumo: "Insumo Gourmet (Completar catálogo)", categoria: "Gourmet", destino: "GOURMET", unidad: "Unidad", ideal: 5, minimo: 2, actual: 3, pedidoManual: null }
   ],
   precios: [
     { fecha: "11/12/2026", proveedor: "DEPOSITO", articulo: "Cheddar en Feta x Caja 840 und", precio: 156816, anterior: 148000, variacion: "+6.0%", alerta: "📈 SUBIÓ >5%" }
@@ -134,7 +134,13 @@ async function cargarDatosDesdeSheet() {
     const data = await resp.json();
     if (data && data.ok) {
       if (Array.isArray(data.items) && data.items.length > 0) {
-        DATOS_APP.stock = data.items;
+        DATOS_APP.stock = data.items.map(it => ({
+          ...it,
+          actual: Number(it.actual || 0),
+          ideal: Number(it.ideal || 0),
+          minimo: Number(it.minimo || 0),
+          pedidoManual: null
+        }));
       }
       if (Array.isArray(data.cierres) && data.cierres.length > 0) {
         DATOS_APP.cierres = data.cierres;
@@ -179,10 +185,18 @@ function cambiarPestana(idPestana) {
   renderizarTodo();
 }
 
+function calcularAPedir(item) {
+  if (item.pedidoManual !== null && item.pedidoManual !== undefined && !isNaN(Number(item.pedidoManual))) {
+    return Math.max(0, Number(item.pedidoManual));
+  }
+  return Math.max(0, Number(item.ideal || 0) - Number(item.actual || 0));
+}
+
 function ajustarStock(idInsumo, delta) {
   const item = DATOS_APP.stock.find(s => s.id === idInsumo);
   if (!item) return;
   item.actual = Math.max(0, Number(item.actual || 0) + delta);
+  item.pedidoManual = null;
   renderizarVistaActiva();
 }
 
@@ -192,15 +206,27 @@ function fijarStockDirecto(idInsumo, valor) {
   const num = Number(valor);
   if (!isNaN(num) && num >= 0) {
     item.actual = num;
+    item.pedidoManual = null;
     renderizarVistaActiva();
   }
 }
 
+function fijarCantidadAPedir(idInsumo, valor) {
+  const item = DATOS_APP.stock.find(s => s.id === idInsumo);
+  if (!item) return;
+  const num = Number(valor);
+  item.pedidoManual = (!isNaN(num) && num >= 0) ? num : 0;
+  renderizarVistaActiva();
+}
+
 function obtenerEstadoStock(item) {
-  if (Number(item.actual || 0) <= Number(item.minimo || 0)) {
+  const actual = Number(item.actual || 0);
+  const minimo = Number(item.minimo || 0);
+  const ideal = Number(item.ideal || 0);
+  if (actual <= minimo) {
     return { texto: "🚨 Crítico", clase: "estado-critico" };
   }
-  if (Number(item.actual || 0) < Number(item.ideal || 0)) {
+  if (actual < ideal) {
     return { texto: "⚠️ Reponer", clase: "estado-reponer" };
   }
   return { texto: "✅ OK", clase: "estado-ok" };
@@ -216,6 +242,11 @@ async function enviarConteoAlSheets() {
   mensajeEstado = "Guardando conteo en Sheets y verificando alertas críticas...";
   renderizarVistaActiva();
 
+  const payloadItems = DATOS_APP.stock.map(it => ({
+    ...it,
+    aPedir: calcularAPedir(it)
+  }));
+
   try {
     const resp = await fetch(CONFIG_BC.apiUrl, {
       method: "POST",
@@ -224,7 +255,7 @@ async function enviarConteoAlSheets() {
         accion: "guardar_conteo",
         responsable: usuarioActual ? usuarioActual.nombre : "Equipo",
         turno: turnoActualStock,
-        items: DATOS_APP.stock
+        items: payloadItems
       })
     });
     const data = await resp.json();
@@ -312,13 +343,33 @@ async function guardarCierreDesdeApp(e) {
 }
 
 async function generarPedidoProveedorPDF(proveedor) {
+  const itemsProveedor = DATOS_APP.stock
+    .filter(s => s.destino === proveedor)
+    .map(s => ({
+      id: s.id,
+      insumo: s.insumo,
+      unidad: s.unidad || "",
+      actual: Number(s.actual || 0),
+      ideal: Number(s.ideal || 0),
+      minimo: Number(s.minimo || 0),
+      aPedir: calcularAPedir(s),
+      estado: obtenerEstadoStock(s).texto
+    }))
+    .filter(it => it.aPedir > 0);
+
+  if (itemsProveedor.length === 0) {
+    mensajeEstado = `No hay ítems con cantidad a pedir para ${proveedor}. Cargá un stock menor al ideal o editá "A pedir" en la tarjeta.`;
+    renderizarVistaActiva();
+    return;
+  }
+
   if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) {
     mensajeEstado = `Para generar el PDF de ${proveedor} en Google Drive, pegá primero la URL /exec en config.js.`;
     renderizarVistaActiva();
     return;
   }
 
-  mensajeEstado = `Generando PDF de pedido para ${proveedor}...`;
+  mensajeEstado = `Generando PDF de pedido para ${proveedor} (${itemsProveedor.length} ítems)...`;
   renderizarVistaActiva();
 
   try {
@@ -329,7 +380,8 @@ async function generarPedidoProveedorPDF(proveedor) {
         accion: "generar_pedido_pdf",
         proveedor: proveedor,
         responsable: usuarioActual ? usuarioActual.nombre : "Gerencia",
-        observacion: observacionPedido
+        observacion: observacionPedido,
+        itemsPedido: itemsProveedor
       })
     });
     const data = await resp.json();
@@ -352,7 +404,6 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Vista panorámica inicial para Hernán / Main Access (Burger Co & Gourmet)
   if (pestanaActiva === "panorama") {
     const ultimo = DATOS_APP.cierres[0] || { burgerCo: 0, gourmet: 0 };
     const totalAgrupado = Number(ultimo.burgerCo || 0) + Number(ultimo.gourmet || 0);
@@ -415,7 +466,6 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Cierres de Caja: incluye Mercado Pago y carga de imagen
   if (pestanaActiva === "caja") {
     const hoyStr = new Date().toLocaleDateString("es-AR");
     cont.innerHTML = `
@@ -517,7 +567,6 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Stock y Pedidos por Proveedor
   if (pestanaActiva === "stock") {
     const filtrados = DATOS_APP.stock.filter(s => {
       const pasaProv = filtroProveedorStock === "TODOS" || s.destino === filtroProveedorStock;
@@ -554,7 +603,7 @@ function renderizarVistaActiva() {
 
       ${puedeArmarPDF ? `
         <div class="bc-card" style="margin-bottom: 16px; padding: 14px 16px;">
-          <div class="bc-card-titulo" style="margin-bottom: 8px;">Generar Orden de Pedido en PDF por Proveedor</div>
+          <div class="bc-card-titulo" style="margin-bottom: 8px;">Armar y Exportar Pedido en PDF por Proveedor</div>
           <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
             ${PROVEEDORES_LISTA.map(prov => `
               <button class="bc-filtro-btn activo" onclick="generarPedidoProveedorPDF('${prov}')">PDF ${prov}</button>
@@ -578,7 +627,7 @@ function renderizarVistaActiva() {
 
       <div class="bc-picker-lista">
         ${filtrados.map(item => {
-          const aPedir = Math.max(0, Number(item.ideal || 0) - Number(item.actual || 0));
+          const aPedir = calcularAPedir(item);
           const estado = obtenerEstadoStock(item);
           return `
             <div class="bc-picker-item">
@@ -590,7 +639,16 @@ function renderizarVistaActiva() {
                 <div class="bc-picker-meta" style="margin-top: 10px;">
                   <span>Ideal: <strong>${item.ideal}</strong></span>
                   <span>Mínimo: <strong>${item.minimo}</strong></span>
-                  <span>A pedir: <strong>${aPedir}</strong></span>
+                  <span>A pedir:
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="${aPedir}"
+                      onchange="fijarCantidadAPedir('${item.id}', this.value)"
+                      style="width: 58px; padding: 2px 6px; border: 1px solid #d1d5dc; border-radius: 6px; font-family: var(--font-mono); font-weight: 700; color: #c8102e; text-align: right;"
+                    />
+                  </span>
                 </div>
               </div>
 
@@ -659,6 +717,8 @@ function setFiltroProveedor(prov) {
   filtroProveedorStock = prov;
   renderizarVistaActiva();
 }
+
+document.addEventListener("DOMContentLoaded", inicializarApp);
 
 document.addEventListener("DOMContentLoaded", inicializarApp);
 document.addEventListener("DOMContentLoaded", inicializarApp);
