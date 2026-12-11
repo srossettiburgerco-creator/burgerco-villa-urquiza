@@ -2,7 +2,7 @@ const CONFIG_BC = {
   sucursal: "Burger Co — Villa Urquiza",
   unidades: ["Burger Co (Vinson POS)", "Gourmet (Multimarca)"],
   moneda: "ARS",
-  apiUrl: "PEGA_AQUI_TU_URL_EXEC_DE_APPS_SCRIPT",
+  apiUrl: "https://script.google.com/macros/s/AKfycbzpjpIpXD2VJil78C8knrEjBHSb8xeznWBcDthpyLxMiRMWfdO5SRCS-bXkso1jdjs/exec",
   pestanas: [
     { id: "panorama", etiqueta: "Panorama General" },
     { id: "caja", etiqueta: "Cierres de Caja" },
