@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Burger Co &amp; Gourmet — Villa Urquiza</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root {
+      --background: #f3f4f6;
+      --foreground: #111827;
+      --brand-red: #c8102e;
+      --brand-red-hover: #a80d26;
+      --brand-blue: #0072ce;
+      --brand-blue-light: #e6f2fa;
+      --brand-green: #16a34a;
+      --brand-green-light: #dcfce7;
+      --amber-light: #fef3c6;
+      --amber-text: #953d00;
+      --red-light: #ffe2e2;
+      --red-text: #9f0712;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #e5e7eb;
+      --muted: #6a7282;
+      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bc-header {
+      background-color: var(--brand-red);
+      color: var(--surface);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--brand-red-hover);
+    }
+
+    .bc-brand-fila {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bc-badge {
+      background-color: rgba(255, 255, 255, 0.16);
+      color: var(--surface);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .bc-sub-etiqueta {
+      background-color: rgba(0, 0, 0, 0.18);
+      color: #ffe2e2;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    .bc-brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .bc-user-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bc-role-pill {
+      background-color: var(--surface);
+      color: var(--brand-red);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .bc-btn-secundario {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--surface);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .bc-btn-secundario:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .bc-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 24px;
+      background-color: var(--brand-red-hover);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bc-tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #ffe2e2;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .bc-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--surface);
+    }
+
+    .bc-tab-btn.activa {
+      background-color: var(--surface);
+      color: var(--brand-red);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .bc-container {
+      max-width: 1024px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+    }
+
+    .bc-login-card {
+      max-width: 440px;
+      margin: 36px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .bc-login-card h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--foreground);
+      margin-bottom: 4px;
+    }
+
+    .bc-login-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .bc-campo {
+      margin-bottom: 14px;
+    }
+
+    .bc-campo label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--foreground);
+      margin-bottom: 6px;
+    }
+
+    .bc-campo input, .bc-campo select, .bc-buscador {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5dc;
+      background: var(--surface);
+      color: var(--foreground);
+      font-size: 14px;
+      font-family: var(--font-sans);
+    }
+
+    .bc-campo input:focus, .bc-buscador:focus {
+      outline: none;
+      border-color: var(--brand-red);
+      box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
+    }
+
+    .bc-btn-primario {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--brand-red);
+      color: var(--surface);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bc-btn-primario:hover {
+      background-color: var(--brand-red-hover);
+    }
+
+    .bc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .bc-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .bc-card.destacada {
+      background-color: var(--brand-blue-light);
+      border-color: #bfdbfe;
+    }
+
+    .bc-card.alerta {
+      background-color: var(--red-light);
+      border-color: #ffcaca;
+    }
+
+    .bc-card-titulo {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .bc-card-valor {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--foreground);
+    }
+
+    .bc-picker-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .bc-filtros {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bc-filtro-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5dc;
+      background: var(--surface);
+      color: var(--foreground);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .bc-filtro-btn.activo {
+      background: var(--brand-red);
+      color: var(--surface);
+      border-color: var(--brand-red);
+    }
+
+    .bc-picker-lista {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .bc-picker-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .bc-picker-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .bc-picker-nombre {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .bc-destino-tag {
+      background: var(--brand-blue-light);
+      color: var(--brand-blue);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .bc-picker-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .bc-picker-controles {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bc-qty-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid #d1d5dc;
+      background: var(--surface);
+      color: var(--foreground);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bc-qty-btn:hover {
+      background: var(--brand-red);
+      color: var(--surface);
+      border-color: var(--brand-red);
+    }
+
+    .bc-qty-input {
+      width: 68px;
+      height: 38px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      border-radius: 8px;
+      border: 1px solid #d1d5dc;
+      color: var(--foreground);
+    }
+
+    .bc-estado-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+
+    .estado-critico {
+      background: var(--red-light);
+      color: var(--red-text);
+    }
+
+    .estado-reponer {
+      background: var(--amber-light);
+      color: var(--amber-text);
+    }
+
+    .estado-ok {
+      background: var(--brand-green-light);
+      color: var(--brand-green);
+    }
+
+    .bc-tabla-wrap {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background-color: var(--surface-alt);
+      color: var(--foreground);
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: var(--surface-alt);
+    }
+  </style>
+</head>
+<body>
+  <header class="bc-header">
+    <div class="bc-brand">
+      <div class="bc-brand-fila">
+        <span class="bc-badge">BURGER CO</span>
+        <span class="bc-sub-etiqueta">SUCURSAL VILLA URQUIZA · GESTIÓN &amp; AUDITORÍA</span>
+      </div>
+      <h1>PANEL OPERATIVO BURGER CO &amp; GOURMET</h1>
+    </div>
+    <div id="barraSesion" class="bc-user-bar" style="display: none;">
+      <span id="textoUsuarioActivo" style="font-weight: 700; font-size: 13px;"></span>
+      <span id="badgeRol" class="bc-role-pill"></span>
+      <button id="btnCerrarSesion" class="bc-btn-secundario">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <nav id="barraPestanas" class="bc-tabs" style="display: none;"></nav>
+
+  <main id="contenedorPrincipal" class="bc-container"></main>
+
+  <script src="config.js"></script>
+  <script src="roles.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
