@@ -13,17 +13,17 @@ const PROVEEDORES_LISTA = ["HELADO", "PAN", "DEPOSITO", "GOURMET", "PAPELERIA"];
 const DATOS_APP = {
   cierres: [
     {
-      fecha: "11/12/2026",
-      turno: "Noche",
+      fecha: "10/12/2026",
+      turno: "Mañana / Tarde",
       responsable: "Sofía",
-      burgerCo: 1480000,
-      gourmet: 390000,
-      efectivoPedidosYa: 85000,
-      pedidosYaTarjeta: 210000,
-      mercadoPago: 320000,
-      cuentaCorriente: 45000,
-      diferencia: 0,
-      comprobante: "",
+      burgerCo: 321776,
+      mercadoPago: 110100,
+      gourmet: 17900,
+      efectivoPedidosYa: 0,
+      pedidosYaTarjeta: 59896,
+      cuentaCorriente: 115080,
+      diferencia: 110,
+      comprobante: "Vinson C02-001059 / Caja 238 / MP",
       imagen: ""
     }
   ],
@@ -37,7 +37,7 @@ const DATOS_APP = {
     { id: "INS-G01", insumo: "Insumo Gourmet (Completar catálogo)", categoria: "Gourmet", destino: "GOURMET", unidad: "Unidad", ideal: 5, minimo: 2, actual: 3, pedidoManual: null }
   ],
   precios: [
-    { fecha: "11/12/2026", proveedor: "DEPOSITO", articulo: "Cheddar en Feta x Caja 840 und", precio: 156816, anterior: 148000, variacion: "+6.0%", alerta: "📈 SUBIÓ >5%" }
+    { fecha: "10/12/2026", proveedor: "DEPOSITO", articulo: "Cheddar en Feta x Caja 840 und", precio: 156816, anterior: 148000, variacion: "+6.0%", alerta: "📈 SUBIÓ >5%" }
   ]
 };
 
@@ -289,10 +289,10 @@ async function guardarCierreDesdeApp(e) {
     turno: document.getElementById("cierreTurno").value,
     responsable: document.getElementById("cierreResponsable").value.trim() || (usuarioActual ? usuarioActual.nombre : "Equipo"),
     burgerCo: Number(document.getElementById("cierreBurgerCo").value || 0),
+    mercadoPago: Number(document.getElementById("cierreMercadoPago").value || 0),
     gourmet: Number(document.getElementById("cierreGourmet").value || 0),
     efectivoPedidosYa: Number(document.getElementById("cierreEfvoPy").value || 0),
     pedidosYaTarjeta: Number(document.getElementById("cierrePyTarj").value || 0),
-    mercadoPago: Number(document.getElementById("cierreMercadoPago").value || 0),
     cuentaCorriente: Number(document.getElementById("cierreCtaCte").value || 0),
     diferencia: Number(document.getElementById("cierreDiferencia").value || 0),
     comprobante: nombreArchivoCierre || document.getElementById("cierreComprobante").value.trim(),
@@ -324,10 +324,10 @@ async function guardarCierreDesdeApp(e) {
           turno: nuevoCierre.turno,
           responsable: nuevoCierre.responsable,
           burgerCo: nuevoCierre.burgerCo,
+          mercadoPago: nuevoCierre.mercadoPago,
           gourmet: nuevoCierre.gourmet,
           efectivoPedidosYa: nuevoCierre.efectivoPedidosYa,
           pedidosYaTarjeta: nuevoCierre.pedidosYaTarjeta,
-          mercadoPago: nuevoCierre.mercadoPago,
           cuentaCorriente: nuevoCierre.cuentaCorriente,
           diferencia: nuevoCierre.diferencia,
           comprobante: nuevoCierre.comprobante
@@ -413,11 +413,11 @@ function renderizarVistaActiva() {
     cont.innerHTML = `
       <div class="bc-grid">
         <div class="bc-card">
-          <div class="bc-card-titulo">Burger Co · Último Cierre</div>
+          <div class="bc-card-titulo">Burger Co (Vinson POS)</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.burgerCo)}</div>
         </div>
         <div class="bc-card destacada">
-          <div class="bc-card-titulo">Gourmet · Último Cierre</div>
+          <div class="bc-card-titulo">Gourmet</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.gourmet)}</div>
         </div>
         <div class="bc-card destacada">
@@ -476,8 +476,8 @@ function renderizarVistaActiva() {
       ` : ""}
 
       <div class="bc-card" style="margin-bottom: 18px;">
-        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Cargar Cierre de Caja · Burger Co &amp; Gourmet</h3>
-        <form id="formCierreCaja" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px;">
+        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Cargar Cierre de Caja · Burger Co (Vinson + Mercado Pago) &amp; Gourmet</h3>
+        <form id="formCierreCaja" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
           <div class="bc-campo" style="margin-bottom: 0;">
             <label for="cierreFecha">Fecha</label>
             <input id="cierreFecha" type="text" value="${hoyStr}" required />
@@ -495,16 +495,16 @@ function renderizarVistaActiva() {
             <input id="cierreResponsable" type="text" value="${usuarioActual.nombre}" required />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreBurgerCo">Burger Co ($)</label>
+            <label for="cierreBurgerCo">Burger Co · Vinson POS ($)</label>
             <input id="cierreBurgerCo" type="number" step="0.01" min="0" placeholder="0" required />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreGourmet">Gourmet ($)</label>
-            <input id="cierreGourmet" type="number" step="0.01" min="0" placeholder="0" required />
+            <label for="cierreMercadoPago">Burger Co · Mercado Pago ($)</label>
+            <input id="cierreMercadoPago" type="number" step="0.01" min="0" placeholder="0" />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreMercadoPago">Mercado Pago ($)</label>
-            <input id="cierreMercadoPago" type="number" step="0.01" min="0" placeholder="0" />
+            <label for="cierreGourmet">Gourmet · Cierre Caja ($)</label>
+            <input id="cierreGourmet" type="number" step="0.01" min="0" placeholder="0" required />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
             <label for="cierreEfvoPy">Efvo PedidosYa ($)</label>
@@ -529,8 +529,8 @@ function renderizarVistaActiva() {
             ${imagenCierreDataUrl ? `<img src="${imagenCierreDataUrl}" alt="Vista previa cierre" class="bc-preview-img" />` : ""}
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreComprobante">Nota o link de comprobante</label>
-            <input id="cierreComprobante" type="text" placeholder="Opcional: detalle o link" />
+            <label for="cierreComprobante">Nota o N° de Cierre / Comprobante</label>
+            <input id="cierreComprobante" type="text" placeholder="Ej: Vinson C02-001059 / Caja 238" />
           </div>
           <div style="display: flex; align-items: flex-end; grid-column: 1 / -1;">
             <button type="submit" class="bc-btn-primario">Guardar Cierre</button>
@@ -543,16 +543,15 @@ function renderizarVistaActiva() {
           <thead>
             <tr>
               <th>Fecha</th><th>Turno</th><th>Responsable</th>
-              <th>Burger Co</th><th>Gourmet</th><th>Mercado Pago</th>
-              <th>Efvo PY</th><th>PY Tarj.</th><th>Cta. Cte.</th><th>Dif.</th><th>Imagen</th>
+              <th>Burger Co (Vinson)</th><th>Mercado Pago</th><th>Gourmet</th>
+              <th>Efvo PY</th><th>PY Tarj.</th><th>Cta. Cte.</th><th>Dif.</th><th>Imagen / Ref.</th>
             </tr>
           </thead>
           <tbody>
             ${DATOS_APP.cierres.map(c => `
               <tr>
                 <td>${c.fecha}</td><td>${c.turno}</td><td><strong>${c.responsable}</strong></td>
-                <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.gourmet)}</td>
-                <td>${formatoPesos(c.mercadoPago)}</td>
+                <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.mercadoPago)}</td><td>${formatoPesos(c.gourmet)}</td>
                 <td>${formatoPesos(c.efectivoPedidosYa)}</td><td>${formatoPesos(c.pedidosYaTarjeta)}</td>
                 <td>${formatoPesos(c.cuentaCorriente)}</td><td>${formatoPesos(c.diferencia)}</td>
                 <td>${c.imagen ? `<a href="${c.imagen}" target="_blank" style="color: var(--brand-blue); font-weight: 700;">Ver foto</a>` : (c.comprobante || "-")}</td>
@@ -718,7 +717,4 @@ function setFiltroProveedor(prov) {
   renderizarVistaActiva();
 }
 
-document.addEventListener("DOMContentLoaded", inicializarApp);
-
-document.addEventListener("DOMContentLoaded", inicializarApp);
 document.addEventListener("DOMContentLoaded", inicializarApp);
