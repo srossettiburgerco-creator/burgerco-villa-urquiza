@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Burger Co &amp; Gourmet — Villa Urquiza</title>
+  <title>Burger Co &amp; Gourmet — Centro Logístico Villa Urquiza</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     :root {
       --background: #f3f4f6;
       --foreground: #111827;
       --brand-red: #c8102e;
-      --brand-red-hover: #a80d26;
+      --brand-red-hover: #a60c25;
       --brand-blue: #0072ce;
       --brand-blue-light: #e6f2fa;
       --brand-green: #16a34a;
@@ -22,9 +25,9 @@
       --surface: #ffffff;
       --surface-alt: #f9fafb;
       --border: #e5e7eb;
-      --muted: #6a7282;
-      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --muted: #6b7280;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     *, *::before, *::after {
@@ -38,7 +41,7 @@
       background-color: var(--background);
       color: var(--foreground);
       font-family: var(--font-sans);
-      line-height: 1.5;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -58,33 +61,49 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bc-logos-wrap {
+      display: flex;
+      align-items: center;
       gap: 8px;
     }
 
-    .bc-badge {
-      background-color: rgba(255, 255, 255, 0.16);
-      color: var(--surface);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
+    .bc-logo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      color: #111827;
+      padding: 4px 10px;
       border-radius: 9999px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .bc-logo-chip img {
+      height: 18px;
+      width: auto;
+      object-fit: contain;
+      display: block;
     }
 
     .bc-sub-etiqueta {
-      background-color: rgba(0, 0, 0, 0.18);
+      background-color: rgba(0, 0, 0, 0.2);
       color: #ffe2e2;
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 10px;
+      padding: 4px 10px;
       border-radius: 9999px;
     }
 
     .bc-brand h1 {
       font-size: 20px;
-      font-weight: 700;
-      margin-top: 4px;
+      font-weight: 800;
+      margin-top: 6px;
+      letter-spacing: -0.015em;
     }
 
     .bc-user-bar {
@@ -111,6 +130,7 @@
       color: var(--surface);
       font-weight: 600;
       font-size: 12px;
+      font-family: var(--font-sans);
       cursor: pointer;
     }
 
@@ -135,6 +155,7 @@
       color: #ffe2e2;
       font-weight: 600;
       font-size: 13px;
+      font-family: var(--font-sans);
       cursor: pointer;
     }
 
@@ -151,9 +172,9 @@
     }
 
     .bc-container {
-      max-width: 1024px;
+      max-width: 1060px;
       margin: 24px auto;
-      padding: 0 20px 40px;
+      padding: 0 20px 44px;
     }
 
     .bc-login-card {
@@ -161,15 +182,16 @@
       margin: 36px auto;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 24px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
 
     .bc-login-card h2 {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       color: var(--foreground);
+      margin-top: 8px;
       margin-bottom: 4px;
     }
 
@@ -185,8 +207,8 @@
 
     .bc-campo label {
       display: block;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       color: var(--foreground);
       margin-bottom: 6px;
     }
@@ -217,6 +239,7 @@
       color: var(--surface);
       font-size: 14px;
       font-weight: 700;
+      font-family: var(--font-sans);
       cursor: pointer;
     }
 
@@ -251,13 +274,13 @@
 
     .bc-card-titulo {
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
       margin-bottom: 6px;
     }
 
     .bc-card-valor {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 700;
       font-family: var(--font-mono);
       color: var(--foreground);
@@ -283,13 +306,14 @@
     }
 
     .bc-filtro-btn {
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 8px;
       border: 1px solid #d1d5dc;
       background: var(--surface);
       color: var(--foreground);
-      font-weight: 600;
+      font-weight: 700;
       font-size: 12px;
+      font-family: var(--font-sans);
       cursor: pointer;
     }
 
@@ -325,7 +349,7 @@
     }
 
     .bc-picker-nombre {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--foreground);
     }
@@ -380,7 +404,7 @@
       width: 68px;
       height: 38px;
       text-align: center;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       font-family: var(--font-mono);
       border-radius: 8px;
@@ -442,16 +466,35 @@
     tbody tr:nth-child(even) {
       background-color: var(--surface-alt);
     }
+
+    .bc-preview-img {
+      max-height: 110px;
+      max-width: 180px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      display: block;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body>
   <header class="bc-header">
     <div class="bc-brand">
       <div class="bc-brand-fila">
-        <span class="bc-badge">BURGER CO</span>
+        <div class="bc-logos-wrap">
+          <span class="bc-logo-chip">
+            <img src="logo-burgerco.png" alt="Burger Co" onerror="this.style.display='none'" />
+            BURGER CO
+          </span>
+          <span class="bc-logo-chip">
+            <img src="logo-gourmet.png" alt="Gourmet" onerror="this.style.display='none'" />
+            GOURMET
+          </span>
+        </div>
         <span class="bc-sub-etiqueta">SUCURSAL VILLA URQUIZA · GESTIÓN &amp; AUDITORÍA</span>
       </div>
-      <h1>PANEL OPERATIVO BURGER CO &amp; GOURMET</h1>
+      <h1>CENTRO LOGÍSTICO · BURGER CO &amp; GOURMET</h1>
     </div>
     <div id="barraSesion" class="bc-user-bar" style="display: none;">
       <span id="textoUsuarioActivo" style="font-weight: 700; font-size: 13px;"></span>

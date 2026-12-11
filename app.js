@@ -5,6 +5,8 @@ let textoBusquedaStock = "";
 let turnoActualStock = "Cierre / Noche";
 let observacionPedido = "";
 let mensajeEstado = "";
+let imagenCierreDataUrl = "";
+let nombreArchivoCierre = "";
 
 const PROVEEDORES_LISTA = ["HELADO", "PAN", "DEPOSITO", "GOURMET", "PAPELERIA"];
 
@@ -18,9 +20,11 @@ const DATOS_APP = {
       gourmet: 390000,
       efectivoPedidosYa: 85000,
       pedidosYaTarjeta: 210000,
+      mercadoPago: 320000,
       cuentaCorriente: 45000,
       diferencia: 0,
-      comprobante: ""
+      comprobante: "",
+      imagen: ""
     }
   ],
   stock: [
@@ -67,8 +71,17 @@ function mostrarPantallaLogin() {
   const cont = document.getElementById("contenedorPrincipal");
   cont.innerHTML = `
     <div class="bc-login-card">
-      <span class="bc-badge">BURGER CO &amp; GOURMET · VILLA URQUIZA</span>
-      <h2 style="margin-top: 10px;">Centro Logístico y Operativo</h2>
+      <div class="bc-logos-wrap">
+        <span class="bc-logo-chip">
+          <img src="logo-burgerco.png" alt="Burger Co" onerror="this.style.display='none'" />
+          BURGER CO
+        </span>
+        <span class="bc-logo-chip" style="border: 1px solid #e5e7eb;">
+          <img src="logo-gourmet.png" alt="Gourmet" onerror="this.style.display='none'" />
+          GOURMET
+        </span>
+      </div>
+      <h2>Centro Logístico Villa Urquiza</h2>
       <p class="bc-login-sub">Ingresá con tu usuario y clave asignada.</p>
       <form id="formLogin">
         <div class="bc-campo">
@@ -129,7 +142,7 @@ async function cargarDatosDesdeSheet() {
       renderizarVistaActiva();
     }
   } catch (err) {
-    // Mantiene datos locales si aún no hay conexión o se está probando
+    // Mantiene datos locales si aún no hay conexión
   }
 }
 
@@ -226,6 +239,18 @@ async function enviarConteoAlSheets() {
   renderizarVistaActiva();
 }
 
+function manejarImagenCierre(inputElement) {
+  const archivo = inputElement.files && inputElement.files[0];
+  if (!archivo) return;
+  nombreArchivoCierre = archivo.name;
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    imagenCierreDataUrl = ev.target.result || "";
+    renderizarVistaActiva();
+  };
+  reader.readAsDataURL(archivo);
+}
+
 async function guardarCierreDesdeApp(e) {
   e.preventDefault();
   const nuevoCierre = {
@@ -236,12 +261,16 @@ async function guardarCierreDesdeApp(e) {
     gourmet: Number(document.getElementById("cierreGourmet").value || 0),
     efectivoPedidosYa: Number(document.getElementById("cierreEfvoPy").value || 0),
     pedidosYaTarjeta: Number(document.getElementById("cierrePyTarj").value || 0),
+    mercadoPago: Number(document.getElementById("cierreMercadoPago").value || 0),
     cuentaCorriente: Number(document.getElementById("cierreCtaCte").value || 0),
     diferencia: Number(document.getElementById("cierreDiferencia").value || 0),
-    comprobante: document.getElementById("cierreComprobante").value.trim()
+    comprobante: nombreArchivoCierre || document.getElementById("cierreComprobante").value.trim(),
+    imagen: imagenCierreDataUrl
   };
 
   DATOS_APP.cierres.unshift(nuevoCierre);
+  imagenCierreDataUrl = "";
+  nombreArchivoCierre = "";
 
   if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) {
     mensajeEstado = "Cierre agregado en la app. Conectá apiUrl en config.js para guardarlo en CIERRES_CAJA.";
@@ -259,7 +288,19 @@ async function guardarCierreDesdeApp(e) {
       body: JSON.stringify({
         accion: "guardar_cierre",
         usuario: usuarioActual ? usuarioActual.nombre : "Equipo",
-        cierre: nuevoCierre
+        cierre: {
+          fecha: nuevoCierre.fecha,
+          turno: nuevoCierre.turno,
+          responsable: nuevoCierre.responsable,
+          burgerCo: nuevoCierre.burgerCo,
+          gourmet: nuevoCierre.gourmet,
+          efectivoPedidosYa: nuevoCierre.efectivoPedidosYa,
+          pedidosYaTarjeta: nuevoCierre.pedidosYaTarjeta,
+          mercadoPago: nuevoCierre.mercadoPago,
+          cuentaCorriente: nuevoCierre.cuentaCorriente,
+          diferencia: nuevoCierre.diferencia,
+          comprobante: nuevoCierre.comprobante
+        }
       })
     });
     const data = await resp.json();
@@ -311,7 +352,7 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Vista panorámica inicial para Hernán / Main Access (superficial y clara)
+  // Vista panorámica inicial para Hernán / Main Access (Burger Co & Gourmet)
   if (pestanaActiva === "panorama") {
     const ultimo = DATOS_APP.cierres[0] || { burgerCo: 0, gourmet: 0 };
     const totalAgrupado = Number(ultimo.burgerCo || 0) + Number(ultimo.gourmet || 0);
@@ -321,28 +362,28 @@ function renderizarVistaActiva() {
     cont.innerHTML = `
       <div class="bc-grid">
         <div class="bc-card">
-          <div class="bc-card-titulo">Último Cierre · Burger Co</div>
+          <div class="bc-card-titulo">Burger Co · Último Cierre</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.burgerCo)}</div>
         </div>
         <div class="bc-card destacada">
-          <div class="bc-card-titulo">Último Cierre · Gourmet</div>
+          <div class="bc-card-titulo">Gourmet · Último Cierre</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.gourmet)}</div>
         </div>
         <div class="bc-card destacada">
-          <div class="bc-card-titulo">Total Agrupado</div>
+          <div class="bc-card-titulo">Total Burger Co + Gourmet</div>
           <div class="bc-card-valor">${formatoPesos(totalAgrupado)}</div>
         </div>
         <div class="bc-card ${criticos > 0 ? "alerta" : ""}">
           <div class="bc-card-titulo">Paneo Stock (${DATOS_APP.stock.length} ítems)</div>
-          <div class="bc-card-valor" style="font-size: 16px; font-family: inherit; margin-top: 4px;">
+          <div class="bc-card-valor" style="font-size: 15px; font-family: inherit; margin-top: 6px;">
             ${criticos} críticos · ${aReponer} a reponer
           </div>
         </div>
       </div>
 
       <div class="bc-card" style="margin-bottom: 12px; padding: 14px 18px;">
-        <div class="bc-card-titulo" style="margin-bottom: 2px;">Paneo General del Local · Villa Urquiza</div>
-        <p style="font-size: 13px; color: #6a7282;">Vista rápida y limpia del stock general para revisar el estado del local de un vistazo.</p>
+        <div class="bc-card-titulo" style="margin-bottom: 2px;">Paneo General · Burger Co &amp; Gourmet (Villa Urquiza)</div>
+        <p style="font-size: 13px; color: #6b7280;">Vista rápida y limpia del stock general para revisar el local de un vistazo.</p>
       </div>
 
       <div class="bc-tabla-wrap">
@@ -374,7 +415,7 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Cierres de Caja: carga amigable + tabla visual
+  // Cierres de Caja: incluye Mercado Pago y carga de imagen
   if (pestanaActiva === "caja") {
     const hoyStr = new Date().toLocaleDateString("es-AR");
     cont.innerHTML = `
@@ -385,8 +426,8 @@ function renderizarVistaActiva() {
       ` : ""}
 
       <div class="bc-card" style="margin-bottom: 18px;">
-        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">Cargar Cierre de Caja</h3>
-        <form id="formCierreCaja" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Cargar Cierre de Caja · Burger Co &amp; Gourmet</h3>
+        <form id="formCierreCaja" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px;">
           <div class="bc-campo" style="margin-bottom: 0;">
             <label for="cierreFecha">Fecha</label>
             <input id="cierreFecha" type="text" value="${hoyStr}" required />
@@ -404,12 +445,16 @@ function renderizarVistaActiva() {
             <input id="cierreResponsable" type="text" value="${usuarioActual.nombre}" required />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreBurgerCo">Ventas Burger Co ($)</label>
+            <label for="cierreBurgerCo">Burger Co ($)</label>
             <input id="cierreBurgerCo" type="number" step="0.01" min="0" placeholder="0" required />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
-            <label for="cierreGourmet">Ventas Gourmet ($)</label>
+            <label for="cierreGourmet">Gourmet ($)</label>
             <input id="cierreGourmet" type="number" step="0.01" min="0" placeholder="0" required />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreMercadoPago">Mercado Pago ($)</label>
+            <input id="cierreMercadoPago" type="number" step="0.01" min="0" placeholder="0" />
           </div>
           <div class="bc-campo" style="margin-bottom: 0;">
             <label for="cierreEfvoPy">Efvo PedidosYa ($)</label>
@@ -427,11 +472,17 @@ function renderizarVistaActiva() {
             <label for="cierreDiferencia">Diferencia ($)</label>
             <input id="cierreDiferencia" type="number" step="0.01" placeholder="0" />
           </div>
-          <div class="bc-campo" style="margin-bottom: 0; grid-column: span 2;">
-            <label for="cierreComprobante">Link o nota de comprobante</label>
-            <input id="cierreComprobante" type="text" placeholder="Opcional: link de Drive o detalle de comprobante" />
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreImagen">Foto / Imagen del Cierre</label>
+            <input id="cierreImagen" type="file" accept="image/*" onchange="manejarImagenCierre(this)" />
+            ${nombreArchivoCierre ? `<span style="font-size: 11px; color: #16a34a; font-weight: 700; display: block; margin-top: 4px;">Adjuntada: ${nombreArchivoCierre}</span>` : ""}
+            ${imagenCierreDataUrl ? `<img src="${imagenCierreDataUrl}" alt="Vista previa cierre" class="bc-preview-img" />` : ""}
           </div>
-          <div style="display: flex; align-items: flex-end;">
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreComprobante">Nota o link de comprobante</label>
+            <input id="cierreComprobante" type="text" placeholder="Opcional: detalle o link" />
+          </div>
+          <div style="display: flex; align-items: flex-end; grid-column: 1 / -1;">
             <button type="submit" class="bc-btn-primario">Guardar Cierre</button>
           </div>
         </form>
@@ -442,23 +493,21 @@ function renderizarVistaActiva() {
           <thead>
             <tr>
               <th>Fecha</th><th>Turno</th><th>Responsable</th>
-              <th>Burger Co</th><th>Gourmet</th><th>Total</th>
-              <th>Efvo PY</th><th>PY Tarj.</th><th>Cta. Cte.</th><th>Dif.</th>
+              <th>Burger Co</th><th>Gourmet</th><th>Mercado Pago</th>
+              <th>Efvo PY</th><th>PY Tarj.</th><th>Cta. Cte.</th><th>Dif.</th><th>Imagen</th>
             </tr>
           </thead>
           <tbody>
-            ${DATOS_APP.cierres.map(c => {
-              const total = Number(c.burgerCo || 0) + Number(c.gourmet || 0);
-              return `
-                <tr>
-                  <td>${c.fecha}</td><td>${c.turno}</td><td><strong>${c.responsable}</strong></td>
-                  <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.gourmet)}</td>
-                  <td><strong>${formatoPesos(total)}</strong></td>
-                  <td>${formatoPesos(c.efectivoPedidosYa)}</td><td>${formatoPesos(c.pedidosYaTarjeta)}</td>
-                  <td>${formatoPesos(c.cuentaCorriente)}</td><td>${formatoPesos(c.diferencia)}</td>
-                </tr>
-              `;
-            }).join("")}
+            ${DATOS_APP.cierres.map(c => `
+              <tr>
+                <td>${c.fecha}</td><td>${c.turno}</td><td><strong>${c.responsable}</strong></td>
+                <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.gourmet)}</td>
+                <td>${formatoPesos(c.mercadoPago)}</td>
+                <td>${formatoPesos(c.efectivoPedidosYa)}</td><td>${formatoPesos(c.pedidosYaTarjeta)}</td>
+                <td>${formatoPesos(c.cuentaCorriente)}</td><td>${formatoPesos(c.diferencia)}</td>
+                <td>${c.imagen ? `<a href="${c.imagen}" target="_blank" style="color: var(--brand-blue); font-weight: 700;">Ver foto</a>` : (c.comprobante || "-")}</td>
+              </tr>
+            `).join("")}
           </tbody>
         </table>
       </div>
@@ -468,7 +517,7 @@ function renderizarVistaActiva() {
     return;
   }
 
-  // Stock y Pedidos por Proveedor (HELADO, PAN, DEPOSITO, GOURMET, PAPELERIA)
+  // Stock y Pedidos por Proveedor
   if (pestanaActiva === "stock") {
     const filtrados = DATOS_APP.stock.filter(s => {
       const pasaProv = filtroProveedorStock === "TODOS" || s.destino === filtroProveedorStock;
@@ -611,4 +660,5 @@ function setFiltroProveedor(prov) {
   renderizarVistaActiva();
 }
 
+document.addEventListener("DOMContentLoaded", inicializarApp);
 document.addEventListener("DOMContentLoaded", inicializarApp);
