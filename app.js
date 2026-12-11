@@ -1,9 +1,12 @@
 let usuarioActual = null;
 let pestanaActiva = null;
-let filtroDestinoStock = "TODOS";
+let filtroProveedorStock = "TODOS";
 let textoBusquedaStock = "";
 let turnoActualStock = "Cierre / Noche";
-let mensajeEstadoStock = "";
+let observacionPedido = "";
+let mensajeEstado = "";
+
+const PROVEEDORES_LISTA = ["HELADO", "PAN", "DEPOSITO", "GOURMET", "PAPELERIA"];
 
 const DATOS_APP = {
   cierres: [
@@ -16,25 +19,28 @@ const DATOS_APP = {
       efectivoPedidosYa: 85000,
       pedidosYaTarjeta: 210000,
       cuentaCorriente: 45000,
-      diferencia: 0
+      diferencia: 0,
+      comprobante: ""
     }
   ],
   stock: [
-    { id: "INS-001", insumo: "Papas Congeladas (Bolsas)", destino: "DEPO", actual: 4, ideal: 20, minimo: 6 },
-    { id: "INS-002", insumo: "Medallón Carne Burger (Cajas)", destino: "DEPO", actual: 12, ideal: 15, minimo: 5 },
-    { id: "INS-007", insumo: "Cheddar Fetas (Paquetes)", destino: "DEPO", actual: 3, ideal: 12, minimo: 4 },
-    { id: "INS-014", insumo: "Pan Papa Burger (Bolsas)", destino: "PAN", actual: 6, ideal: 25, minimo: 8 },
-    { id: "INS-017", insumo: "Pan Pancho (Bolsas)", destino: "PAN", actual: 10, ideal: 10, minimo: 3 }
+    { id: "INS-001", insumo: "Aceite Freidora Bidón 5 L", categoria: "Freidora", destino: "DEPOSITO", unidad: "Bidón 5 L", ideal: 10, minimo: 4, actual: 8 },
+    { id: "INS-021", insumo: "Chipas Caja 15 Bolsas (240 und)", categoria: "Panadería", destino: "PAN", unidad: "Caja 240 und", ideal: 3, minimo: 1, actual: 1 },
+    { id: "INS-022", insumo: "Medialunas Caja 150 und", categoria: "Panadería", destino: "PAN", unidad: "Caja 150 und", ideal: 3, minimo: 1, actual: 1 },
+    { id: "INS-043", insumo: "Bolsa Chica Co Papel x 100 und", categoria: "Papelería", destino: "PAPELERIA", unidad: "Paq 100 und", ideal: 8, minimo: 3, actual: 5 },
+    { id: "INS-058", insumo: "Papel Térmico Comandera 80x30", categoria: "Papelería", destino: "PAPELERIA", unidad: "Unidad", ideal: 15, minimo: 5, actual: 10 },
+    { id: "INS-H01", insumo: "Helado Base / Balde (Completar catálogo)", categoria: "Heladería", destino: "HELADO", unidad: "Balde", ideal: 4, minimo: 1, actual: 2 },
+    { id: "INS-G01", insumo: "Insumo Gourmet (Completar catálogo)", categoria: "Gourmet", destino: "GOURMET", unidad: "Unidad", ideal: 5, minimo: 2, actual: 3 }
   ],
   precios: [
-    { fecha: "11/12/2026", proveedor: "Depósito Central", articulo: "Cheddar Fetas", precio: 18500, anterior: 17200, variacion: "+7.6%", alerta: "📈 SUBIÓ >5%" }
+    { fecha: "11/12/2026", proveedor: "DEPOSITO", articulo: "Cheddar en Feta x Caja 840 und", precio: 156816, anterior: 148000, variacion: "+6.0%", alerta: "📈 SUBIÓ >5%" }
   ]
 };
 
 function formatoPesos(valor) {
   return new Intl.NumberFormat("es-AR", {
     style: "currency",
-    currency: CONFIG_BC.moneda,
+    currency: CONFIG_BC.moneda || "ARS",
     maximumFractionDigits: 0
   }).format(Number(valor || 0));
 }
@@ -61,8 +67,8 @@ function mostrarPantallaLogin() {
   const cont = document.getElementById("contenedorPrincipal");
   cont.innerHTML = `
     <div class="bc-login-card">
-      <span class="bc-badge">BURGER CO · VILLA URQUIZA</span>
-      <h2 style="margin-top: 10px;">Acceso al Sistema</h2>
+      <span class="bc-badge">BURGER CO &amp; GOURMET · VILLA URQUIZA</span>
+      <h2 style="margin-top: 10px;">Centro Logístico y Operativo</h2>
       <p class="bc-login-sub">Ingresá con tu usuario y clave asignada.</p>
       <form id="formLogin">
         <div class="bc-campo">
@@ -104,21 +110,26 @@ function activarSesion(usuario) {
   document.getElementById("barraSesion").style.display = "flex";
   document.getElementById("barraPestanas").style.display = "flex";
   document.getElementById("textoUsuarioActivo").textContent = `${usuarioActual.nombre} (${usuarioActual.cargo})`;
-  cargarStockDesdeSheet();
+  cargarDatosDesdeSheet();
   renderizarTodo();
 }
 
-async function cargarStockDesdeSheet() {
+async function cargarDatosDesdeSheet() {
   if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) return;
   try {
     const resp = await fetch(CONFIG_BC.apiUrl);
     const data = await resp.json();
-    if (data && data.ok && Array.isArray(data.items) && data.items.length > 0) {
-      DATOS_APP.stock = data.items;
-      if (pestanaActiva === "stock" || pestanaActiva === "panorama") renderizarVistaActiva();
+    if (data && data.ok) {
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        DATOS_APP.stock = data.items;
+      }
+      if (Array.isArray(data.cierres) && data.cierres.length > 0) {
+        DATOS_APP.cierres = data.cierres;
+      }
+      renderizarVistaActiva();
     }
   } catch (err) {
-    // Mantiene datos locales si no hay conexión o aún no se publicó la Web App
+    // Mantiene datos locales si aún no hay conexión o se está probando
   }
 }
 
@@ -151,7 +162,7 @@ function renderizarPestanas() {
 
 function cambiarPestana(idPestana) {
   pestanaActiva = idPestana;
-  mensajeEstadoStock = "";
+  mensajeEstado = "";
   renderizarTodo();
 }
 
@@ -173,10 +184,10 @@ function fijarStockDirecto(idInsumo, valor) {
 }
 
 function obtenerEstadoStock(item) {
-  if (item.actual <= item.minimo) {
+  if (Number(item.actual || 0) <= Number(item.minimo || 0)) {
     return { texto: "🚨 Crítico", clase: "estado-critico" };
   }
-  if (item.actual < item.ideal) {
+  if (Number(item.actual || 0) < Number(item.ideal || 0)) {
     return { texto: "⚠️ Reponer", clase: "estado-reponer" };
   }
   return { texto: "✅ OK", clase: "estado-ok" };
@@ -184,12 +195,12 @@ function obtenerEstadoStock(item) {
 
 async function enviarConteoAlSheets() {
   if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) {
-    mensajeEstadoStock = "Conteo listo en pantalla. Configurá apiUrl en config.js para enviarlo directo al Google Sheets.";
+    mensajeEstado = "Conteo actualizado en pantalla. Pegá la URL /exec de Apps Script en config.js para guardar en Sheets y enviar mail.";
     renderizarVistaActiva();
     return;
   }
 
-  mensajeEstadoStock = "Enviando conteo al Google Sheets...";
+  mensajeEstado = "Guardando conteo en Sheets y verificando alertas críticas...";
   renderizarVistaActiva();
 
   try {
@@ -205,24 +216,68 @@ async function enviarConteoAlSheets() {
     });
     const data = await resp.json();
     if (data.ok) {
-      mensajeEstadoStock = `Conteo guardado en Sheets y aviso registrado para Sofía (${data.avisosGenerados} ítems bajos/críticos).`;
+      mensajeEstado = `Conteo guardado en Sheets. Alertas detectadas: ${data.avisosGenerados} (${data.criticosCount} críticos)${data.mailEnviado ? " · Mail enviado a tu correo." : "."}`;
     } else {
-      mensajeEstadoStock = "Error al guardar: " + (data.error || "");
+      mensajeEstado = "Error al guardar conteo: " + (data.error || "");
     }
   } catch (err) {
-    mensajeEstadoStock = "No se pudo conectar con Sheets: " + err.message;
+    mensajeEstado = "Error de conexión con Sheets: " + err.message;
   }
   renderizarVistaActiva();
 }
 
-async function generarPedidoPDF(destino) {
+async function guardarCierreDesdeApp(e) {
+  e.preventDefault();
+  const nuevoCierre = {
+    fecha: document.getElementById("cierreFecha").value.trim(),
+    turno: document.getElementById("cierreTurno").value,
+    responsable: document.getElementById("cierreResponsable").value.trim() || (usuarioActual ? usuarioActual.nombre : "Equipo"),
+    burgerCo: Number(document.getElementById("cierreBurgerCo").value || 0),
+    gourmet: Number(document.getElementById("cierreGourmet").value || 0),
+    efectivoPedidosYa: Number(document.getElementById("cierreEfvoPy").value || 0),
+    pedidosYaTarjeta: Number(document.getElementById("cierrePyTarj").value || 0),
+    cuentaCorriente: Number(document.getElementById("cierreCtaCte").value || 0),
+    diferencia: Number(document.getElementById("cierreDiferencia").value || 0),
+    comprobante: document.getElementById("cierreComprobante").value.trim()
+  };
+
+  DATOS_APP.cierres.unshift(nuevoCierre);
+
   if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) {
-    mensajeEstadoStock = `Para generar el PDF de ${destino} en Google Drive, pegá primero la URL de Apps Script en config.js.`;
+    mensajeEstado = "Cierre agregado en la app. Conectá apiUrl en config.js para guardarlo en CIERRES_CAJA.";
     renderizarVistaActiva();
     return;
   }
 
-  mensajeEstadoStock = `Generando PDF de pedido (${destino}) en Google Drive...`;
+  mensajeEstado = "Guardando cierre de caja en Google Sheets...";
+  renderizarVistaActiva();
+
+  try {
+    const resp = await fetch(CONFIG_BC.apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        accion: "guardar_cierre",
+        usuario: usuarioActual ? usuarioActual.nombre : "Equipo",
+        cierre: nuevoCierre
+      })
+    });
+    const data = await resp.json();
+    mensajeEstado = data.ok ? "Cierre de caja guardado en CIERRES_CAJA." : ("Error: " + (data.error || ""));
+  } catch (err) {
+    mensajeEstado = "Guardado en pantalla; error al sincronizar con Sheets: " + err.message;
+  }
+  renderizarVistaActiva();
+}
+
+async function generarPedidoProveedorPDF(proveedor) {
+  if (!CONFIG_BC.apiUrl || CONFIG_BC.apiUrl.includes("PEGA_AQUI")) {
+    mensajeEstado = `Para generar el PDF de ${proveedor} en Google Drive, pegá primero la URL /exec en config.js.`;
+    renderizarVistaActiva();
+    return;
+  }
+
+  mensajeEstado = `Generando PDF de pedido para ${proveedor}...`;
   renderizarVistaActiva();
 
   try {
@@ -231,17 +286,19 @@ async function generarPedidoPDF(destino) {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         accion: "generar_pedido_pdf",
-        destino: destino
+        proveedor: proveedor,
+        responsable: usuarioActual ? usuarioActual.nombre : "Gerencia",
+        observacion: observacionPedido
       })
     });
     const data = await resp.json();
     if (data.ok) {
-      mensajeEstadoStock = `PDF guardado en 01_Pedidos_PDF: ${data.nombreArchivo}`;
+      mensajeEstado = `PDF generado y guardado en 01_Pedidos_PDF: ${data.nombreArchivo}`;
     } else {
-      mensajeEstadoStock = "Error al generar PDF: " + (data.error || "");
+      mensajeEstado = "Error al generar PDF: " + (data.error || "");
     }
   } catch (err) {
-    mensajeEstadoStock = "No se pudo generar el PDF: " + err.message;
+    mensajeEstado = "Error al generar PDF: " + err.message;
   }
   renderizarVistaActiva();
 }
@@ -254,29 +311,29 @@ function renderizarVistaActiva() {
     return;
   }
 
+  // Vista panorámica inicial para Hernán / Main Access (superficial y clara)
   if (pestanaActiva === "panorama") {
-    const ultimo = DATOS_APP.cierres[0];
-    const totalAgrupado = ultimo.burgerCo + ultimo.gourmet;
-    const totalInsumos = DATOS_APP.stock.length;
-    const criticos = DATOS_APP.stock.filter(s => s.actual <= s.minimo).length;
-    const aReponer = DATOS_APP.stock.filter(s => s.actual > s.minimo && s.actual < s.ideal).length;
+    const ultimo = DATOS_APP.cierres[0] || { burgerCo: 0, gourmet: 0 };
+    const totalAgrupado = Number(ultimo.burgerCo || 0) + Number(ultimo.gourmet || 0);
+    const criticos = DATOS_APP.stock.filter(s => Number(s.actual || 0) <= Number(s.minimo || 0)).length;
+    const aReponer = DATOS_APP.stock.filter(s => Number(s.actual || 0) > Number(s.minimo || 0) && Number(s.actual || 0) < Number(s.ideal || 0)).length;
 
     cont.innerHTML = `
       <div class="bc-grid">
         <div class="bc-card">
-          <div class="bc-card-titulo">Ventas Burger Co</div>
+          <div class="bc-card-titulo">Último Cierre · Burger Co</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.burgerCo)}</div>
         </div>
         <div class="bc-card destacada">
-          <div class="bc-card-titulo">Ventas Gourmet</div>
+          <div class="bc-card-titulo">Último Cierre · Gourmet</div>
           <div class="bc-card-valor">${formatoPesos(ultimo.gourmet)}</div>
         </div>
         <div class="bc-card destacada">
           <div class="bc-card-titulo">Total Agrupado</div>
           <div class="bc-card-valor">${formatoPesos(totalAgrupado)}</div>
         </div>
-        <div class="bc-card">
-          <div class="bc-card-titulo">Estado General Stock (${totalInsumos} ítems)</div>
+        <div class="bc-card ${criticos > 0 ? "alerta" : ""}">
+          <div class="bc-card-titulo">Paneo Stock (${DATOS_APP.stock.length} ítems)</div>
           <div class="bc-card-valor" style="font-size: 16px; font-family: inherit; margin-top: 4px;">
             ${criticos} críticos · ${aReponer} a reponer
           </div>
@@ -284,8 +341,8 @@ function renderizarVistaActiva() {
       </div>
 
       <div class="bc-card" style="margin-bottom: 12px; padding: 14px 18px;">
-        <div class="bc-card-titulo" style="margin-bottom: 2px;">Panorama Superficial de Stock</div>
-        <p style="font-size: 13px; color: #6a7282;">Vista general sin detalle operativo para revisar el estado del local de un vistazo.</p>
+        <div class="bc-card-titulo" style="margin-bottom: 2px;">Paneo General del Local · Villa Urquiza</div>
+        <p style="font-size: 13px; color: #6a7282;">Vista rápida y limpia del stock general para revisar el estado del local de un vistazo.</p>
       </div>
 
       <div class="bc-tabla-wrap">
@@ -293,7 +350,7 @@ function renderizarVistaActiva() {
           <thead>
             <tr>
               <th>Insumo</th>
-              <th>Sector</th>
+              <th>Proveedor</th>
               <th>Stock actual</th>
               <th>Estado</th>
             </tr>
@@ -317,79 +374,162 @@ function renderizarVistaActiva() {
     return;
   }
 
+  // Cierres de Caja: carga amigable + tabla visual
   if (pestanaActiva === "caja") {
+    const hoyStr = new Date().toLocaleDateString("es-AR");
     cont.innerHTML = `
+      ${mensajeEstado ? `
+        <div class="bc-card destacada" style="margin-bottom: 16px; padding: 12px 16px;">
+          <strong style="font-size: 13px;">${mensajeEstado}</strong>
+        </div>
+      ` : ""}
+
+      <div class="bc-card" style="margin-bottom: 18px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">Cargar Cierre de Caja</h3>
+        <form id="formCierreCaja" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreFecha">Fecha</label>
+            <input id="cierreFecha" type="text" value="${hoyStr}" required />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreTurno">Turno</label>
+            <select id="cierreTurno">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche" selected>Noche</option>
+            </select>
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreResponsable">Responsable</label>
+            <input id="cierreResponsable" type="text" value="${usuarioActual.nombre}" required />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreBurgerCo">Ventas Burger Co ($)</label>
+            <input id="cierreBurgerCo" type="number" step="0.01" min="0" placeholder="0" required />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreGourmet">Ventas Gourmet ($)</label>
+            <input id="cierreGourmet" type="number" step="0.01" min="0" placeholder="0" required />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreEfvoPy">Efvo PedidosYa ($)</label>
+            <input id="cierreEfvoPy" type="number" step="0.01" min="0" placeholder="0" />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierrePyTarj">PedidosYa Tarjeta ($)</label>
+            <input id="cierrePyTarj" type="number" step="0.01" min="0" placeholder="0" />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreCtaCte">Cuenta Corriente ($)</label>
+            <input id="cierreCtaCte" type="number" step="0.01" min="0" placeholder="0" />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0;">
+            <label for="cierreDiferencia">Diferencia ($)</label>
+            <input id="cierreDiferencia" type="number" step="0.01" placeholder="0" />
+          </div>
+          <div class="bc-campo" style="margin-bottom: 0; grid-column: span 2;">
+            <label for="cierreComprobante">Link o nota de comprobante</label>
+            <input id="cierreComprobante" type="text" placeholder="Opcional: link de Drive o detalle de comprobante" />
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button type="submit" class="bc-btn-primario">Guardar Cierre</button>
+          </div>
+        </form>
+      </div>
+
       <div class="bc-tabla-wrap">
         <table>
           <thead>
             <tr>
               <th>Fecha</th><th>Turno</th><th>Responsable</th>
-              <th>Burger Co</th><th>Gourmet</th><th>Efvo PedidosYa</th>
-              <th>PedidosYa Tarj.</th><th>Cta. Cte.</th><th>Diferencia</th>
+              <th>Burger Co</th><th>Gourmet</th><th>Total</th>
+              <th>Efvo PY</th><th>PY Tarj.</th><th>Cta. Cte.</th><th>Dif.</th>
             </tr>
           </thead>
           <tbody>
-            ${DATOS_APP.cierres.map(c => `
-              <tr>
-                <td>${c.fecha}</td><td>${c.turno}</td><td>${c.responsable}</td>
-                <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.gourmet)}</td>
-                <td>${formatoPesos(c.efectivoPedidosYa)}</td><td>${formatoPesos(c.pedidosYaTarjeta)}</td>
-                <td>${formatoPesos(c.cuentaCorriente)}</td><td>${formatoPesos(c.diferencia)}</td>
-              </tr>
-            `).join("")}
+            ${DATOS_APP.cierres.map(c => {
+              const total = Number(c.burgerCo || 0) + Number(c.gourmet || 0);
+              return `
+                <tr>
+                  <td>${c.fecha}</td><td>${c.turno}</td><td><strong>${c.responsable}</strong></td>
+                  <td>${formatoPesos(c.burgerCo)}</td><td>${formatoPesos(c.gourmet)}</td>
+                  <td><strong>${formatoPesos(total)}</strong></td>
+                  <td>${formatoPesos(c.efectivoPedidosYa)}</td><td>${formatoPesos(c.pedidosYaTarjeta)}</td>
+                  <td>${formatoPesos(c.cuentaCorriente)}</td><td>${formatoPesos(c.diferencia)}</td>
+                </tr>
+              `;
+            }).join("")}
           </tbody>
         </table>
       </div>
     `;
+
+    document.getElementById("formCierreCaja").addEventListener("submit", guardarCierreDesdeApp);
     return;
   }
 
+  // Stock y Pedidos por Proveedor (HELADO, PAN, DEPOSITO, GOURMET, PAPELERIA)
   if (pestanaActiva === "stock") {
     const filtrados = DATOS_APP.stock.filter(s => {
-      const pasaDestino = filtroDestinoStock === "TODOS" || s.destino === filtroDestinoStock;
+      const pasaProv = filtroProveedorStock === "TODOS" || s.destino === filtroProveedorStock;
       const pasaTexto = s.insumo.toLowerCase().includes(textoBusquedaStock.toLowerCase());
-      return pasaDestino && pasaTexto;
+      return pasaProv && pasaTexto;
     });
 
-    const esGerenteOMain = usuarioActual && usuarioActual.nivel === "MAIN_ACCESS";
+    const puedeArmarPDF = usuarioActual && usuarioActual.nivel === "MAIN_ACCESS";
 
     cont.innerHTML = `
       <div class="bc-picker-toolbar">
         <input
           id="buscadorStock"
           class="bc-buscador"
-          style="max-width: 300px;"
+          style="max-width: 260px;"
           type="text"
           placeholder="Buscar insumo..."
           value="${textoBusquedaStock}"
         />
         <div class="bc-filtros">
-          <button class="bc-filtro-btn ${filtroDestinoStock === "TODOS" ? "activo" : ""}" onclick="setFiltroDestino('TODOS')">Todos</button>
-          <button class="bc-filtro-btn ${filtroDestinoStock === "DEPO" ? "activo" : ""}" onclick="setFiltroDestino('DEPO')">Depósito (DEPO)</button>
-          <button class="bc-filtro-btn ${filtroDestinoStock === "PAN" ? "activo" : ""}" onclick="setFiltroDestino('PAN')">Panadería (PAN)</button>
+          <button class="bc-filtro-btn ${filtroProveedorStock === "TODOS" ? "activo" : ""}" onclick="setFiltroProveedor('TODOS')">Todos</button>
+          ${PROVEEDORES_LISTA.map(prov => `
+            <button class="bc-filtro-btn ${filtroProveedorStock === prov ? "activo" : ""}" onclick="setFiltroProveedor('${prov}')">${prov}</button>
+          `).join("")}
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
           <select onchange="turnoActualStock = this.value" style="padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5dc; background: #fff;">
             <option value="Apertura / Mañana" ${turnoActualStock === "Apertura / Mañana" ? "selected" : ""}>Apertura / Mañana</option>
             <option value="Cierre / Noche" ${turnoActualStock === "Cierre / Noche" ? "selected" : ""}>Cierre / Noche</option>
           </select>
-          <button class="bc-btn-primario" style="width: auto; padding: 9px 14px;" onclick="enviarConteoAlSheets()">Enviar conteo a Sheets</button>
-          ${esGerenteOMain ? `
-            <button class="bc-filtro-btn activo" onclick="generarPedidoPDF('DEPO')">PDF Pedido DEPO</button>
-            <button class="bc-filtro-btn activo" onclick="generarPedidoPDF('PAN')">PDF Pedido PAN</button>
-          ` : ""}
+          <button class="bc-btn-primario" style="width: auto; padding: 9px 14px;" onclick="enviarConteoAlSheets()">Enviar conteo y alertar</button>
         </div>
       </div>
 
-      ${mensajeEstadoStock ? `
+      ${puedeArmarPDF ? `
+        <div class="bc-card" style="margin-bottom: 16px; padding: 14px 16px;">
+          <div class="bc-card-titulo" style="margin-bottom: 8px;">Generar Orden de Pedido en PDF por Proveedor</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            ${PROVEEDORES_LISTA.map(prov => `
+              <button class="bc-filtro-btn activo" onclick="generarPedidoProveedorPDF('${prov}')">PDF ${prov}</button>
+            `).join("")}
+          </div>
+          <input
+            type="text"
+            class="bc-buscador"
+            placeholder="Observación opcional para el PDF del pedido..."
+            value="${observacionPedido}"
+            onchange="observacionPedido = this.value"
+          />
+        </div>
+      ` : ""}
+
+      ${mensajeEstado ? `
         <div class="bc-card destacada" style="margin-bottom: 16px; padding: 12px 16px;">
-          <strong style="font-size: 13px;">${mensajeEstadoStock}</strong>
+          <strong style="font-size: 13px;">${mensajeEstado}</strong>
         </div>
       ` : ""}
 
       <div class="bc-picker-lista">
         ${filtrados.map(item => {
-          const aPedir = Math.max(0, item.ideal - item.actual);
+          const aPedir = Math.max(0, Number(item.ideal || 0) - Number(item.actual || 0));
           const estado = obtenerEstadoStock(item);
           return `
             <div class="bc-picker-item">
@@ -412,6 +552,7 @@ function renderizarVistaActiva() {
                     class="bc-qty-input"
                     type="number"
                     min="0"
+                    step="any"
                     value="${item.actual}"
                     onchange="fijarStockDirecto('${item.id}', this.value)"
                   />
@@ -465,8 +606,8 @@ function renderizarVistaActiva() {
   }
 }
 
-function setFiltroDestino(destino) {
-  filtroDestinoStock = destino;
+function setFiltroProveedor(prov) {
+  filtroProveedorStock = prov;
   renderizarVistaActiva();
 }
 
